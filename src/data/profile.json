@@ -1,0 +1,102 @@
+{
+    "name": "Nimesh Patel",
+    "title": "Software Engineer | Data & AI Systems",
+    "tagline": "Building scalable data-driven systems for real-world operations",
+    "summary": "Software Engineer with experience building real-time dashboards, backend data services, automation pipelines, and predictive models in enterprise logistics environments. Strong background in C#, SQL, frontend frameworks, and applied machine learning.",
+    "email": "nimeshpatel3388@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/nimesh-patel-b64329201/",
+    "github": "https://github.com/nhp-atel",
+
+    "experience": [
+        {
+            "company": "UPS",
+            "role": "BaSE Specialist / Software Developer",
+            "duration": "Sep 2025 - Present",
+            "description": "Developing internal software tools and data systems to automate reporting, improve operational visibility, and support data-driven decision-making across sorting operations.",
+            "technologies": [
+                "SQL Server",
+                "C#",
+                "ASP.NET (.ashx)",
+                "React",
+                "Angular",
+                "Python",
+                "Excel",
+                "Web Scraping",
+                "Azure Devops"
+            ],
+            "achievements": [
+                "Designed and developed real-time operational dashboards providing sort-level visibility across multiple UPS facilities.",
+                "Built backend services in C# to retrieve, aggregate, and process live data from SQL Server databases hosted on internal servers.",
+                "Implemented dynamic business logic APIs enabling supervisors to fetch sort-specific metrics on demand, eliminating manual data entry.",
+                "Developed a React-based frontend dashboard to display live KPIs, throughput, and operational metrics with low latency.",
+                "Replaced a manual, supervisor-driven reporting workflow with a fully automated system, reducing errors and operational overhead.",
+                "Enabled supervisors to retrieve accurate operational data with a single action, significantly improving speed and reliability of decision-making.",
+
+                "Developed an automated web scraping pipeline to extract package dimension data from an internal ATM platform served via PHP.",
+                "Implemented C# HTTP handlers (.ashx) to securely communicate with internal services and parse structured package data.",
+                "Scheduled automated data extraction jobs to run every 30 minutes, ensuring near real-time tracking of package dimensions by module.",
+                "Processed and transformed extracted data into structured formats and automatically generated Excel reports.",
+                "Eliminated a repetitive manual copy-paste workflow previously performed by facilitators for each package dimension.",
+                "Proposed and initiated integration of an Angular-based UI to further streamline data access and reduce facilitator workload.",
+
+                "Currently designing a time series forecasting model to predict daily package volume using historical operational data.",
+                "Implementing data preprocessing, feature engineering, and model training pipelines in Python.",
+                "Evaluating classical forecasting techniques such as ARIMA and regression-based models to support proactive staffing and capacity planning."
+            ]
+        },
+        {
+            "company": "CodeTicks Solutions",
+            "role": "Software & AI Engineer",
+            "duration": "Jan 2024 - Aug 2025",
+            "description": "Designed and built automation workflows, data integrations, and AI-driven analytics solutions for real estate and enterprise clients, with a strong focus on CRM systems and pricing intelligence.",
+            "technologies": [
+                "n8n",
+                "Zapier",
+                "HubSpot",
+                "Azure Logic Apps",
+                "Python",
+                "SQL",
+                "REST APIs",
+                "Azure OpenAI"
+            ],
+            "achievements": [
+                "Designed and implemented complex automation workflows using n8n and Zapier to integrate HubSpot with multiple third-party platforms.",
+                "Built end-to-end CRM integrations connecting HubSpot with external lead and tour platforms including Utour, NterNow, and Zillow.",
+                "Automated lead ingestion, enrichment, routing, and ownership assignment logic, significantly reducing manual CRM operations.",
+                "Designed and deployed Azure Logic Apps to monitor, log, and track workflow execution errors across distributed automation pipelines.",
+                "Implemented centralized error handling and alerting mechanisms to improve workflow reliability and reduce downtime.",
+                "Developed Python-based data analysis and prediction models to analyze competitor home pricing strategies.",
+                "Built pricing intelligence pipelines comparing competitor pricing trends with internal pricing data to identify market gaps.",
+                "Generated data-driven pricing recommendations by modeling how competitors adjust pricing and positioning differently from The New Home Company.",
+                "Delivered actionable insights to stakeholders to support pricing strategy, market positioning, and competitive analysis."
+            ]
+        }
+    ],
+
+    "skills": [
+        {
+            "category": "Backend & Data",
+            "items": ["C#", "ASP.NET", "SQL Server", "Python", "REST APIs", "Data Pipelines"]
+        },
+        {
+            "category": "Frontend",
+            "items": ["React", "Angular", "JavaScript", "HTML", "CSS"]
+        },
+        {
+            "category": "Data & AI",
+            "items": ["Time Series Forecasting", "ARIMA", "Regression Models", "Web Scraping", "Data Automation"]
+        },
+        {
+            "category": "Tools",
+            "items": ["Git", "Excel Automation", "Internal Dashboards"]
+        }
+    ],
+
+    "education": [
+        {
+            "institution": "Illinois Institute of Technology",
+            "degree": "M.S. Electrical and Electronics Engineering",
+            "year": "2025"
+        }
+    ]
+}
