@@ -1,9 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
-import { AudioControls } from '@/components/chat/AudioControls';
-import { AudioState } from '@/types/chat';
+import React, { useState } from 'react';
+import { VideoPlayer } from '@/components/video/VideoPlayer';
 
 interface AvatarSectionProps {
   name: string;
@@ -11,6 +9,8 @@ interface AvatarSectionProps {
   tagline: string;
   summary?: string;
   avatarUrl?: string;
+  videoUrl?: string | null;
+  onVideoUrlChange?: (url: string | null) => void;
 }
 
 export const AvatarSection: React.FC<AvatarSectionProps> = ({
@@ -18,39 +18,25 @@ export const AvatarSection: React.FC<AvatarSectionProps> = ({
   title,
   tagline,
   summary,
-  avatarUrl = '/avatar.png'
+  avatarUrl = '/avatar.png',
+  videoUrl,
+  onVideoUrlChange,
 }) => {
-  const [audioState, setAudioState] = useState<AudioState>('idle');
-  const [audioError, setAudioError] = useState<string | undefined>();
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
+  const [videoError, setVideoError] = useState<string | undefined>();
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = null;
-      }
-    };
-  }, []);
-
-  const handlePlayAudio = async () => {
+  const handlePlayIntro = async () => {
     if (!summary) return;
 
     try {
-      setAudioState('loading');
-      setAudioError(undefined);
+      setIsGeneratingVideo(true);
+      setVideoError(undefined);
 
-      // Combine all text for TTS
-      const fullText = `${name}, ${title}. ${tagline}. ${summary}`;
+      // Combine all text for video generation
+      const fullText = `Hi, I'm ${name}, ${title}. ${tagline}. ${summary}`;
 
-      // Fetch audio from API
-      const response = await fetch('/api/voice', {
+      // Generate video from API
+      const response = await fetch('/api/video', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -60,77 +46,46 @@ export const AvatarSection: React.FC<AvatarSectionProps> = ({
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to generate audio');
+        throw new Error(errorData.error || 'Failed to generate video');
       }
 
-      // Create blob URL from audio data
-      const audioBlob = await response.blob();
-      const audioUrl = URL.createObjectURL(audioBlob);
+      const data = await response.json();
 
-      // Clean up previous audio URL if exists
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
+      if (data.videoUrl) {
+        onVideoUrlChange?.(data.videoUrl);
+      } else {
+        throw new Error('No video URL returned');
       }
-      audioUrlRef.current = audioUrl;
-
-      // Create and play audio element
-      const audio = new Audio(audioUrl);
-      audioRef.current = audio;
-
-      audio.onplay = () => setAudioState('playing');
-      audio.onpause = () => {
-        if (audioState !== 'idle') {
-          setAudioState('paused');
-        }
-      };
-      audio.onended = () => setAudioState('idle');
-      audio.onerror = () => {
-        setAudioState('error');
-        setAudioError('Playback failed');
-      };
-
-      await audio.play();
     } catch (error) {
-      console.error('Audio generation error:', error);
-      setAudioState('error');
-      setAudioError(error instanceof Error ? error.message : 'Failed to generate audio');
+      console.error('Video generation error:', error);
+      setVideoError(
+        error instanceof Error ? error.message : 'Failed to generate video'
+      );
+    } finally {
+      setIsGeneratingVideo(false);
     }
   };
 
-  const handlePauseAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      setAudioState('paused');
-    }
+  const handleVideoError = (error: Error) => {
+    console.error('Video playback error:', error);
+    setVideoError(error.message);
   };
 
-  const handleResumeAudio = async () => {
-    if (audioRef.current) {
-      try {
-        await audioRef.current.play();
-        setAudioState('playing');
-      } catch (error) {
-        console.error('Resume error:', error);
-        setAudioState('error');
-        setAudioError('Failed to resume playback');
-      }
-    }
+  const handleVideoEnded = () => {
+    // Optionally reset to static image after video ends
+    onVideoUrlChange?.(null);
   };
   return (
     <div className="flex flex-col items-center text-center space-y-6">
-      {/* Avatar with gradient border */}
-      <div className="relative">
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-accent-500 rounded-full blur-lg opacity-50 animate-pulse-slow"></div>
-        <div className="relative w-32 h-32 md:w-40 md:h-40 rounded-full overflow-hidden border-4 border-white shadow-xl">
-          <Image
-            src={avatarUrl}
-            alt={`${name}'s avatar`}
-            fill
-            className="object-cover"
-            priority
-          />
-        </div>
-      </div>
+      {/* Video Player (replaces static avatar when video is playing) */}
+      <VideoPlayer
+        videoUrl={videoUrl}
+        isLoading={isGeneratingVideo}
+        fallbackImage={avatarUrl}
+        fallbackAlt={`${name}'s avatar`}
+        onError={handleVideoError}
+        onEnded={handleVideoEnded}
+      />
 
       {/* Name and Title */}
       <div className="space-y-2">
@@ -143,22 +98,46 @@ export const AvatarSection: React.FC<AvatarSectionProps> = ({
         <p className="text-base md:text-lg text-gray-500 max-w-2xl">
           {tagline}
         </p>
+
+        {/* Video Intro Button */}
         {summary && (
-          <div className="flex items-center justify-center gap-2 mt-4">
-            <AudioControls
-              audioState={audioState}
-              onPlay={handlePlayAudio}
-              onPause={handlePauseAudio}
-              onResume={handleResumeAudio}
-              error={audioError}
-              isDark={false}
-              size="lg"
-            />
-            <span className="text-sm text-gray-500">Listen to my intro</span>
+          <div className="flex flex-col items-center gap-2 mt-4">
+            <button
+              onClick={handlePlayIntro}
+              disabled={isGeneratingVideo}
+              className={`
+                flex items-center gap-2 px-6 py-3 rounded-full
+                bg-gradient-to-r from-primary-500 to-accent-500
+                text-white font-medium shadow-lg
+                hover:shadow-xl hover:scale-105
+                active:scale-95
+                transition-all duration-200
+                disabled:opacity-50 disabled:cursor-not-allowed
+                disabled:hover:scale-100
+              `}
+            >
+              {isGeneratingVideo ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                  <span>Generating video...</span>
+                </>
+              ) : (
+                <>
+                  <svg
+                    className="w-5 h-5"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                  >
+                    <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+                  </svg>
+                  <span>Watch my intro</span>
+                </>
+              )}
+            </button>
+            {videoError && (
+              <p className="text-xs text-red-500 mt-2">{videoError}</p>
+            )}
           </div>
-        )}
-        {audioError && audioState === 'error' && (
-          <p className="text-xs text-red-500 mt-2">{audioError}</p>
         )}
       </div>
     </div>

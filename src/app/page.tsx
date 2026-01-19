@@ -11,7 +11,12 @@ import profileData from '@/data/profile.json';
 
 export default function Home() {
   const [showChat, setShowChat] = useState(false);
+  const [currentVideoUrl, setCurrentVideoUrl] = useState<string | null>(null);
   const profile = profileData as Profile;
+
+  const handleVideoGenerated = (videoUrl: string | null) => {
+    setCurrentVideoUrl(videoUrl);
+  };
 
   return (
     <main>
@@ -22,6 +27,8 @@ export default function Home() {
         summary={profile.summary}
         github={profile.github}
         linkedin={profile.linkedin}
+        videoUrl={currentVideoUrl}
+        onVideoUrlChange={handleVideoGenerated}
         onChatClick={() => setShowChat(true)}
       />
 
@@ -32,7 +39,10 @@ export default function Home() {
       <GraphSection profile={profile} />
 
       {showChat && (
-        <ChatInterface onClose={() => setShowChat(false)} />
+        <ChatInterface
+          onClose={() => setShowChat(false)}
+          onVideoGenerated={handleVideoGenerated}
+        />
       )}
     </main>
   );

@@ -1,41 +1,65 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { generateVideo, waitForVideoCompletion } from '@/lib/heygen';
+
+// Use Node.js runtime for longer timeout (video generation takes 2-5 minutes)
+export const runtime = 'nodejs';
+export const maxDuration = 300; // 5 minutes
 
 /**
  * POST /api/video
- * Stub endpoint for future TrueGen/D-ID integration
+ * Generate talking avatar video using HeyGen API
  */
 export async function POST(req: NextRequest) {
   try {
-    const { text, avatarId } = await req.json();
+    const body = await req.json();
+    const { text, avatarId, voiceId } = body;
 
-    // TODO: Integrate with TrueGen or D-ID API
-    // Example D-ID integration:
-    // const apiKey = process.env.DID_API_KEY;
-    //
-    // const response = await fetch('https://api.d-id.com/talks', {
-    //   method: 'POST',
-    //   headers: {
-    //     'Authorization': `Basic ${apiKey}`,
-    //     'Content-Type': 'application/json'
-    //   },
-    //   body: JSON.stringify({
-    //     script: {
-    //       type: 'text',
-    //       input: text
-    //     },
-    //     source_url: avatarId // or use presenter_id
-    //   })
-    // });
+    // Validate input
+    if (!text || typeof text !== 'string') {
+      return NextResponse.json(
+        { error: 'Text is required and must be a string' },
+        { status: 400 }
+      );
+    }
+
+    if (text.length > 5000) {
+      return NextResponse.json(
+        { error: 'Text exceeds maximum length of 5000 characters' },
+        { status: 400 }
+      );
+    }
+
+    // Generate video with HeyGen
+    const videoId = await generateVideo(text, {
+      avatarId,
+      voiceId,
+      title: `Portfolio Video - ${new Date().toISOString()}`,
+      backgroundColor: '#FFFFFF',
+    });
+
+    // Wait for video completion (with 5 minute timeout)
+    // Polling every 5 seconds for up to 60 attempts = 5 minutes max
+    const videoUrl = await waitForVideoCompletion(videoId, 60, 5000);
 
     return NextResponse.json({
-      message: 'Video endpoint stub - TrueGen/D-ID integration pending',
-      text,
-      videoUrl: null
+      success: true,
+      videoUrl,
+      videoId,
+      status: 'completed',
     });
-  } catch (error) {
+  } catch (error: any) {
+    console.error('Video generation error:', error);
+
+    // Determine appropriate error message and status
+    const errorMessage = error.message || 'Video generation failed';
+    const statusCode = errorMessage.includes('timeout') ? 504 : 500;
+
     return NextResponse.json(
-      { error: 'Video generation failed' },
-      { status: 500 }
+      {
+        error: errorMessage,
+        success: false,
+      },
+      { status: statusCode }
     );
   }
 }

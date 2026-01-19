@@ -11,6 +11,8 @@ interface HeroSectionProps {
   summary?: string;
   github?: string;
   linkedin?: string;
+  videoUrl?: string | null;
+  onVideoUrlChange?: (url: string | null) => void;
   onChatClick: () => void;
 }
 
@@ -21,6 +23,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   summary,
   github,
   linkedin,
+  videoUrl,
+  onVideoUrlChange,
   onChatClick
 }) => {
   return (
@@ -31,6 +35,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           title={title}
           tagline={tagline}
           summary={summary}
+          videoUrl={videoUrl}
+          onVideoUrlChange={onVideoUrlChange}
         />
 
         {/* CTA Button */}

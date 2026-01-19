@@ -8,9 +8,13 @@ import { ChatInput } from './ChatInput';
 
 interface ChatInterfaceProps {
   onClose?: () => void;
+  onVideoGenerated?: (videoUrl: string | null) => void;
 }
 
-export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onClose }) => {
+export const ChatInterface: React.FC<ChatInterfaceProps> = ({
+  onClose,
+  onVideoGenerated
+}) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
@@ -26,6 +30,35 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onClose }) => {
       if (currentlyPlayingId === messageId) {
         setCurrentlyPlayingId(null);
       }
+    }
+  };
+
+  // Generate video in background without blocking chat
+  const generateVideoInBackground = async (text: string) => {
+    try {
+      // Limit text length for video generation
+      const truncatedText = text.slice(0, 500);
+
+      const response = await fetch('/api/video', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ text: truncatedText }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Video generation failed');
+      }
+
+      const data = await response.json();
+
+      if (data.videoUrl && onVideoGenerated) {
+        onVideoGenerated(data.videoUrl);
+      }
+    } catch (error) {
+      console.error('Background video generation error:', error);
+      // Gracefully fail - don't disrupt chat experience
     }
   };
 
@@ -104,6 +137,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onClose }) => {
             }
           }
         }
+      }
+
+      // Generate video from assistant's response (in background, non-blocking)
+      if (assistantMessage.content && onVideoGenerated) {
+        generateVideoInBackground(assistantMessage.content);
       }
     } catch (error) {
       console.error('Chat error:', error);
