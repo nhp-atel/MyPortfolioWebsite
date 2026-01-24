@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { Message, AudioState } from '@/types/chat';
 import { AudioControls } from './AudioControls';
 
@@ -130,20 +131,32 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onAudioToggle }
   }, [audioState]);
 
   return (
-    <div
-      className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4 animate-fade-in`}
+    <motion.div
+      className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}
+      initial={{ opacity: 0, y: 20, x: isUser ? 20 : -20 }}
+      animate={{ opacity: 1, y: 0, x: 0 }}
+      transition={{ type: 'spring', damping: 20, stiffness: 300 }}
     >
-      <div
-        className={`max-w-[80%] md:max-w-[70%] px-4 py-3 rounded-2xl ${
-          isUser
-            ? 'bg-primary-600 text-white rounded-br-none'
-            : 'bg-gray-100 text-gray-900 rounded-bl-none'
-        }`}
+      <motion.div
+        className={`
+          relative max-w-[80%] md:max-w-[70%] px-4 py-3 rounded-2xl
+          ${isUser
+            ? 'bg-gradient-to-br from-primary-500 to-primary-600 text-white rounded-br-none shadow-colored-primary'
+            : 'bg-white/80 backdrop-blur-sm text-gray-900 rounded-bl-none shadow-soft-md border border-gray-100/50'
+          }
+        `}
+        whileHover={{ scale: 1.01 }}
+        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
       >
-        <p className="text-sm md:text-base whitespace-pre-wrap break-words">
+        {/* Subtle glow for user messages */}
+        {isUser && (
+          <div className="absolute inset-0 bg-gradient-to-br from-primary-400/20 to-accent-500/20 rounded-2xl rounded-br-none blur-xl opacity-50" />
+        )}
+
+        <p className="relative text-sm md:text-base whitespace-pre-wrap break-words">
           {message.content}
         </p>
-        <div className={`flex items-center gap-2 mt-1 ${
+        <div className={`relative flex items-center gap-2 mt-2 ${
           isUser ? 'text-primary-100' : 'text-gray-500'
         }`}>
           <span className="text-xs">
@@ -168,9 +181,15 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({ message, onAudioToggle }
           )}
         </div>
         {audioError && audioState === 'error' && (
-          <p className="text-xs text-red-500 mt-1">{audioError}</p>
+          <motion.p
+            className="text-xs text-red-500 mt-1"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          >
+            {audioError}
+          </motion.p>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -6,6 +6,136 @@
   body {
     @apply font-sans antialiased;
   }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Reduced motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  /* Glass morphism card */
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
+  }
+
+  /* Enhanced glass morphism */
+  .glass {
+    @apply bg-white/70 backdrop-blur-xl border border-white/30 shadow-soft-lg;
+  }
+
+  .glass-dark {
+    @apply bg-gray-900/70 backdrop-blur-xl border border-gray-700/30;
+  }
+
+  /* Frosted glass effect */
+  .frosted {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(255, 255, 255, 0.6) 100%
+    );
+    @apply backdrop-blur-xl border border-white/40;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary-600 to-accent-600 bg-clip-text text-transparent;
+  }
+
+  .gradient-text-animated {
+    background: linear-gradient(
+      90deg,
+      theme('colors.primary.500'),
+      theme('colors.accent.500'),
+      theme('colors.primary.500')
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradient 3s ease infinite;
+  }
+
+  .gradient-border {
+    background: linear-gradient(90deg, theme('colors.primary.500'), theme('colors.accent.500'));
+    background-size: 200% auto;
+    animation: gradient 3s ease infinite;
+  }
+
+  .speaking-bars {
+    @apply flex gap-1;
+  }
+
+  .speaking-bars > div {
+    @apply w-1 h-4 bg-current rounded-full animate-bounce;
+  }
+
+  /* Skeleton loading */
+  .skeleton {
+    @apply relative overflow-hidden bg-gray-200 rounded;
+  }
+
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      transparent 100%
+    );
+    animation: shimmer 2s infinite;
+  }
+
+  /* Mesh gradient background */
+  .mesh-gradient {
+    background: linear-gradient(
+      -45deg,
+      theme('colors.primary.50') 0%,
+      theme('colors.white') 25%,
+      theme('colors.accent.50') 50%,
+      theme('colors.white') 75%,
+      theme('colors.primary.50') 100%
+    );
+    background-size: 400% 400%;
+    animation: meshGradient 15s ease infinite;
+  }
+
+  /* Glow effects based on state */
+  .glow-idle {
+    box-shadow: 0 0 20px rgba(156, 163, 175, 0.3);
+  }
+
+  .glow-connecting {
+    box-shadow: 0 0 25px rgba(14, 165, 233, 0.5);
+    animation: glowPulse 2s ease-in-out infinite;
+  }
+
+  .glow-ready {
+    box-shadow: 0 0 20px rgba(34, 197, 94, 0.4);
+  }
+
+  .glow-speaking {
+    box-shadow: 0 0 30px rgba(168, 85, 247, 0.6);
+    animation: glowPulse 1s ease-in-out infinite;
+  }
+
+  .glow-error {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+  }
 }
 
 @layer utilities {
@@ -16,5 +146,76 @@
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Custom styled scrollbar */
+  .scrollbar-styled {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.gray.300') transparent;
+  }
+
+  .scrollbar-styled::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-styled::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-styled::-webkit-scrollbar-thumb {
+    background: theme('colors.gray.300');
+    border-radius: 3px;
+  }
+
+  .scrollbar-styled::-webkit-scrollbar-thumb:hover {
+    background: theme('colors.gray.400');
+  }
+
+  /* Perspective for 3D effects */
+  .perspective-1000 {
+    perspective: 1000px;
+  }
+
+  /* Text shadow for depth */
+  .text-shadow-sm {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  }
+
+  .text-shadow-md {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  }
+
+  /* Backdrop saturate for enhanced glass effect */
+  .backdrop-saturate-150 {
+    backdrop-filter: saturate(150%);
+  }
+}
+
+/* Keyframes for mesh gradient */
+@keyframes meshGradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  25% {
+    background-position: 100% 50%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  75% {
+    background-position: 0% 100%;
+  }
+}
+
+/* Glow pulse animation */
+@keyframes glowPulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.02);
   }
 }

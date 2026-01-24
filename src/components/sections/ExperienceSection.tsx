@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, useInView } from 'framer-motion';
 import { Experience } from '@/types/profile';
 import { AudioControls } from '@/components/chat/AudioControls';
 import { AudioState } from '@/types/chat';
@@ -13,13 +14,17 @@ interface ExperienceCardProps {
   experience: Experience;
   currentlyPlayingId: string | null;
   onAudioToggle: (id: string, isPlaying: boolean) => void;
+  index: number;
 }
 
 const ExperienceCard: React.FC<ExperienceCardProps> = ({
   experience,
   currentlyPlayingId,
-  onAudioToggle
+  onAudioToggle,
+  index,
 }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(cardRef, { once: true, margin: '-50px' });
   const [audioState, setAudioState] = useState<AudioState>('idle');
   const [audioError, setAudioError] = useState<string | undefined>();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -143,14 +148,31 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({
   };
 
   return (
-    <div className="relative p-6 bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300">
+    <motion.div
+      ref={cardRef}
+      className="relative p-6 bg-white rounded-xl shadow-soft-md hover:shadow-colored-primary transition-all duration-300 group"
+      initial={{ opacity: 0, y: 50 }}
+      animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 50 }}
+      transition={{ duration: 0.5, delay: index * 0.1, ease: 'easeOut' }}
+      whileHover={{ y: -4 }}
+    >
       {/* Gradient border effect */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-accent-500 rounded-xl opacity-0 hover:opacity-10 transition-opacity duration-300"></div>
+      <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-accent-500 rounded-xl opacity-0 group-hover:opacity-10 transition-opacity duration-300" />
 
-      <div className="relative space-y-3">
+      {/* Left accent bar */}
+      <motion.div
+        className="absolute left-0 top-6 bottom-6 w-1 bg-gradient-to-b from-primary-500 to-accent-500 rounded-full"
+        initial={{ scaleY: 0 }}
+        animate={isInView ? { scaleY: 1 } : { scaleY: 0 }}
+        transition={{ duration: 0.5, delay: index * 0.1 + 0.3 }}
+      />
+
+      <div className="relative space-y-3 pl-4">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h3 className="text-xl font-bold text-gray-900">{experience.role}</h3>
+            <h3 className="text-xl font-bold text-gray-900 group-hover:text-primary-700 transition-colors">
+              {experience.role}
+            </h3>
             <p className="text-md text-primary-600 font-medium">{experience.company}</p>
             <p className="text-sm text-gray-500">{experience.duration}</p>
           </div>
@@ -170,12 +192,18 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({
         {experience.achievements && experience.achievements.length > 0 && (
           <ul className="space-y-2 mt-4">
             {experience.achievements.map((achievement, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-sm text-gray-600">
+              <motion.li
+                key={idx}
+                className="flex items-start gap-2 text-sm text-gray-600"
+                initial={{ opacity: 0, x: -20 }}
+                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
+                transition={{ duration: 0.3, delay: index * 0.1 + 0.4 + idx * 0.05 }}
+              >
                 <svg className="w-5 h-5 text-primary-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span>{achievement}</span>
-              </li>
+              </motion.li>
             ))}
           </ul>
         )}
@@ -184,12 +212,14 @@ const ExperienceCard: React.FC<ExperienceCardProps> = ({
           <p className="text-xs text-red-500 mt-2">{audioError}</p>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };
 
 export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experiences }) => {
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
   const handleAudioToggle = (id: string, isPlaying: boolean) => {
     setCurrentlyPlayingId(isPlaying ? id : null);
@@ -201,16 +231,21 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience
   }
 
   return (
-    <section className="py-16 px-4 bg-gray-50">
+    <section ref={sectionRef} className="py-16 px-4 bg-gradient-to-b from-gray-50 to-white">
       <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-12">
+        <motion.div
+          className="text-center mb-12"
+          initial={{ opacity: 0, y: 30 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+          transition={{ duration: 0.5 }}
+        >
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
             Experience
           </h2>
           <p className="text-lg text-gray-600">
             My professional journey and key achievements
           </p>
-        </div>
+        </motion.div>
 
         <div className="space-y-6">
           {experiences.map((experience, index) => (
@@ -219,6 +254,7 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = ({ experience
               experience={experience}
               currentlyPlayingId={currentlyPlayingId}
               onAudioToggle={handleAudioToggle}
+              index={index}
             />
           ))}
         </div>

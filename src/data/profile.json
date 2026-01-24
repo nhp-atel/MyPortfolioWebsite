@@ -57,7 +57,13 @@
                 "Python",
                 "SQL",
                 "REST APIs",
-                "Azure OpenAI"
+                "Azure OpenAI",
+                "LangChain & LangGraph",
+                "Hugging Face",
+                "Docker",
+                "Kubernetes",
+                "ngrok",
+                "Postman"
             ],
             "achievements": [
                 "Designed and implemented complex automation workflows using n8n and Zapier to integrate HubSpot with multiple third-party platforms.",

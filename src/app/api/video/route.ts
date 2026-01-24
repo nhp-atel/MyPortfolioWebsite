@@ -1,9 +1,49 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateVideo, waitForVideoCompletion } from '@/lib/heygen';
+import { generateVideo, getVideoStatus, waitForVideoCompletion } from '@/lib/heygen';
 
 // Use Node.js runtime for longer timeout (video generation takes 2-5 minutes)
 export const runtime = 'nodejs';
 export const maxDuration = 300; // 5 minutes
+
+const QUICK_POLL_ATTEMPTS = 6;
+const POLL_INTERVAL_MS = 5000;
+
+/**
+ * GET /api/video?videoId=...
+ * Check video generation status
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url);
+    const videoId = searchParams.get('videoId');
+
+    if (!videoId) {
+      return NextResponse.json(
+        { error: 'videoId is required' },
+        { status: 400 }
+      );
+    }
+
+    const status = await getVideoStatus(videoId);
+
+    return NextResponse.json({
+      success: true,
+      status: status.status,
+      videoUrl: status.video_url || null,
+      videoId,
+      error: status.error?.message || null,
+    });
+  } catch (error: any) {
+    console.error('Video status error:', error);
+    return NextResponse.json(
+      {
+        error: error.message || 'Failed to get video status',
+        success: false,
+      },
+      { status: 500 }
+    );
+  }
+}
 
 /**
  * POST /api/video
@@ -37,16 +77,35 @@ export async function POST(req: NextRequest) {
       backgroundColor: '#FFFFFF',
     });
 
-    // Wait for video completion (with 5 minute timeout)
-    // Polling every 5 seconds for up to 60 attempts = 5 minutes max
-    const videoUrl = await waitForVideoCompletion(videoId, 60, 5000);
+    try {
+      // Quick poll to return immediately if the video completes fast
+      const videoUrl = await waitForVideoCompletion(
+        videoId,
+        QUICK_POLL_ATTEMPTS,
+        POLL_INTERVAL_MS
+      );
 
-    return NextResponse.json({
-      success: true,
-      videoUrl,
-      videoId,
-      status: 'completed',
-    });
+      return NextResponse.json({
+        success: true,
+        videoUrl,
+        videoId,
+        status: 'completed',
+      });
+    } catch (pollError: any) {
+      const message = pollError?.message || '';
+      if (message.includes('timeout')) {
+        return NextResponse.json(
+          {
+            success: true,
+            videoId,
+            status: 'processing',
+            videoUrl: null,
+          },
+          { status: 202 }
+        );
+      }
+      throw pollError;
+    }
   } catch (error: any) {
     console.error('Video generation error:', error);
 

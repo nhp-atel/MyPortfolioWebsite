@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { motion, useInView } from 'framer-motion';
 import { Project } from '@/types/profile';
 import { AudioControls } from '@/components/chat/AudioControls';
 import { AudioState } from '@/types/chat';
@@ -13,13 +14,17 @@ interface ProjectCardProps {
   project: Project;
   currentlyPlayingId: string | null;
   onAudioToggle: (id: string, isPlaying: boolean) => void;
+  index: number;
 }
 
 const ProjectCard: React.FC<ProjectCardProps> = ({
   project,
   currentlyPlayingId,
-  onAudioToggle
+  onAudioToggle,
+  index,
 }) => {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(cardRef, { once: true, margin: '-50px' });
   const [audioState, setAudioState] = useState<AudioState>('idle');
   const [audioError, setAudioError] = useState<string | undefined>();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -143,26 +148,44 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
   };
 
   return (
-    <div className="relative p-6 bg-white rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300">
-      {/* Gradient border effect */}
-      <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-accent-500 rounded-xl opacity-0 hover:opacity-10 transition-opacity duration-300"></div>
+    <motion.div
+      ref={cardRef}
+      className="relative p-6 bg-white rounded-xl shadow-soft-md hover:shadow-colored-accent transition-all duration-300 group"
+      initial={{ opacity: 0, y: 50, scale: 0.95 }}
+      animate={isInView ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 50, scale: 0.95 }}
+      transition={{ duration: 0.5, delay: index * 0.1, ease: 'easeOut' }}
+      whileHover={{ y: -6 }}
+    >
+      {/* Gradient glow effect on hover */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary-500/5 to-accent-500/10 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
-      <div className="relative space-y-4">
+      {/* Top accent gradient */}
+      <motion.div
+        className="absolute top-0 left-6 right-6 h-1 bg-gradient-to-r from-primary-500 to-accent-500 rounded-full"
+        initial={{ scaleX: 0 }}
+        animate={isInView ? { scaleX: 1 } : { scaleX: 0 }}
+        transition={{ duration: 0.5, delay: index * 0.1 + 0.2 }}
+      />
+
+      <div className="relative space-y-4 pt-2">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h3 className="text-xl font-bold text-gray-900">{project.name}</h3>
+            <h3 className="text-xl font-bold text-gray-900 group-hover:text-accent-700 transition-colors">
+              {project.name}
+            </h3>
             {project.url && (
-              <a
+              <motion.a
                 href={project.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-sm text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 mt-1"
+                whileHover={{ x: 3 }}
               >
                 View Project
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                 </svg>
-              </a>
+              </motion.a>
             )}
           </div>
           <AudioControls
@@ -181,12 +204,16 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
         {/* Tech Stack */}
         <div className="flex flex-wrap gap-2">
           {project.tech.map((tech, idx) => (
-            <span
+            <motion.span
               key={idx}
-              className="px-3 py-1 text-xs font-medium text-primary-700 bg-primary-50 rounded-full"
+              className="px-3 py-1 text-xs font-medium text-primary-700 bg-primary-50 rounded-full hover:bg-primary-100 transition-colors cursor-default"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={isInView ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.3, delay: index * 0.1 + 0.3 + idx * 0.05 }}
+              whileHover={{ scale: 1.05, y: -2 }}
             >
               {tech}
-            </span>
+            </motion.span>
           ))}
         </div>
 
@@ -194,12 +221,18 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
         {project.highlights && project.highlights.length > 0 && (
           <ul className="space-y-2 mt-4">
             {project.highlights.map((highlight, idx) => (
-              <li key={idx} className="flex items-start gap-2 text-sm text-gray-600">
+              <motion.li
+                key={idx}
+                className="flex items-start gap-2 text-sm text-gray-600"
+                initial={{ opacity: 0, x: -20 }}
+                animate={isInView ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
+                transition={{ duration: 0.3, delay: index * 0.1 + 0.4 + idx * 0.05 }}
+              >
                 <svg className="w-5 h-5 text-accent-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
                 <span>{highlight}</span>
-              </li>
+              </motion.li>
             ))}
           </ul>
         )}
@@ -208,12 +241,14 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
           <p className="text-xs text-red-500 mt-2">{audioError}</p>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };
 
 export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ projects }) => {
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const isInView = useInView(sectionRef, { once: true, margin: '-100px' });
 
   const handleAudioToggle = (id: string, isPlaying: boolean) => {
     setCurrentlyPlayingId(isPlaying ? id : null);
@@ -225,16 +260,21 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ projects }) =>
   }
 
   return (
-    <section className="py-16 px-4 bg-white">
+    <section ref={sectionRef} className="py-16 px-4 bg-white">
       <div className="max-w-6xl mx-auto">
-        <div className="text-center mb-12">
+        <motion.div
+          className="text-center mb-12"
+          initial={{ opacity: 0, y: 30 }}
+          animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
+          transition={{ duration: 0.5 }}
+        >
           <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-3">
             Featured Projects
           </h2>
           <p className="text-lg text-gray-600">
             Recent work showcasing my skills and experience
           </p>
-        </div>
+        </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((project, index) => (
@@ -243,6 +283,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ projects }) =>
               project={project}
               currentlyPlayingId={currentlyPlayingId}
               onAudioToggle={handleAudioToggle}
+              index={index}
             />
           ))}
         </div>

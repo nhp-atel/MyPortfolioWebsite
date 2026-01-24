@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { VideoPlayer } from '@/components/video/VideoPlayer';
+import { motion } from 'framer-motion';
+import { StreamingVideoPlayer } from '@/components/video/StreamingVideoPlayer';
 
 interface AvatarSectionProps {
   name: string;
@@ -13,6 +14,45 @@ interface AvatarSectionProps {
   onVideoUrlChange?: (url: string | null) => void;
 }
 
+// Animation variants for staggered entrance
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.15,
+      delayChildren: 0.2,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring' as const,
+      stiffness: 100,
+      damping: 12,
+    },
+  },
+};
+
+const avatarVariants = {
+  hidden: { opacity: 0, scale: 0.8 },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: {
+      type: 'spring' as const,
+      stiffness: 100,
+      damping: 15,
+      duration: 0.6,
+    },
+  },
+};
+
 export const AvatarSection: React.FC<AvatarSectionProps> = ({
   name,
   title,
@@ -22,124 +62,121 @@ export const AvatarSection: React.FC<AvatarSectionProps> = ({
   videoUrl,
   onVideoUrlChange,
 }) => {
-  const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
   const [videoError, setVideoError] = useState<string | undefined>();
+  const [shouldAutoStart, setShouldAutoStart] = useState(false);
 
-  const handlePlayIntro = async () => {
+  // Combine all text for streaming
+  const fullText = summary ? `Hi, I'm ${name}, ${title}. ${tagline}. ${summary}` : '';
+
+  const handlePlayIntro = () => {
     if (!summary) return;
+    setShouldAutoStart(true);
+  };
 
-    try {
-      setIsGeneratingVideo(true);
-      setVideoError(undefined);
+  const handleSessionStart = () => {
+    setIsStreaming(true);
+    setVideoError(undefined);
+  };
 
-      // Combine all text for video generation
-      const fullText = `Hi, I'm ${name}, ${title}. ${tagline}. ${summary}`;
-
-      // Generate video from API
-      const response = await fetch('/api/video', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ text: fullText }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to generate video');
-      }
-
-      const data = await response.json();
-
-      if (data.videoUrl) {
-        onVideoUrlChange?.(data.videoUrl);
-      } else {
-        throw new Error('No video URL returned');
-      }
-    } catch (error) {
-      console.error('Video generation error:', error);
-      setVideoError(
-        error instanceof Error ? error.message : 'Failed to generate video'
-      );
-    } finally {
-      setIsGeneratingVideo(false);
-    }
+  const handleSessionEnd = () => {
+    setIsStreaming(false);
+    setShouldAutoStart(false);
   };
 
   const handleVideoError = (error: Error) => {
-    console.error('Video playback error:', error);
+    console.error('Video error:', error);
     setVideoError(error.message);
+    setIsStreaming(false);
   };
 
-  const handleVideoEnded = () => {
-    // Optionally reset to static image after video ends
-    onVideoUrlChange?.(null);
-  };
   return (
-    <div className="flex flex-col items-center text-center space-y-6">
-      {/* Video Player (replaces static avatar when video is playing) */}
-      <VideoPlayer
-        videoUrl={videoUrl}
-        isLoading={isGeneratingVideo}
-        fallbackImage={avatarUrl}
-        fallbackAlt={`${name}'s avatar`}
-        onError={handleVideoError}
-        onEnded={handleVideoEnded}
-      />
+    <motion.div
+      className="flex flex-col items-center text-center space-y-6"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      {/* Streaming Video Player */}
+      <motion.div variants={avatarVariants}>
+        <StreamingVideoPlayer
+          text={fullText}
+          fallbackImage={avatarUrl}
+          fallbackAlt={`${name}'s avatar`}
+          autoStart={shouldAutoStart}
+          onSessionStart={handleSessionStart}
+          onSessionEnd={handleSessionEnd}
+          onError={handleVideoError}
+        />
+      </motion.div>
 
       {/* Name and Title */}
-      <div className="space-y-2">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900">
+      <div className="space-y-3">
+        <motion.h1
+          className="text-4xl md:text-5xl font-bold text-gray-900"
+          variants={itemVariants}
+        >
           {name}
-        </h1>
-        <p className="text-xl md:text-2xl text-gray-600 font-medium">
+        </motion.h1>
+        <motion.p
+          className="text-xl md:text-2xl text-gray-600 font-medium"
+          variants={itemVariants}
+        >
           {title}
-        </p>
-        <p className="text-base md:text-lg text-gray-500 max-w-2xl">
+        </motion.p>
+        <motion.p
+          className="text-base md:text-lg text-gray-500 max-w-2xl"
+          variants={itemVariants}
+        >
           {tagline}
-        </p>
+        </motion.p>
 
         {/* Video Intro Button */}
-        {summary && (
-          <div className="flex flex-col items-center gap-2 mt-4">
-            <button
+        {summary && !shouldAutoStart && (
+          <motion.div
+            className="flex flex-col items-center gap-2 mt-4"
+            variants={itemVariants}
+          >
+            <motion.button
               onClick={handlePlayIntro}
-              disabled={isGeneratingVideo}
+              disabled={isStreaming}
               className={`
                 flex items-center gap-2 px-6 py-3 rounded-full
                 bg-gradient-to-r from-primary-500 to-accent-500
                 text-white font-medium shadow-lg
-                hover:shadow-xl hover:scale-105
-                active:scale-95
-                transition-all duration-200
+                hover:shadow-xl
+                transition-all duration-300
                 disabled:opacity-50 disabled:cursor-not-allowed
-                disabled:hover:scale-100
               `}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
             >
-              {isGeneratingVideo ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  <span>Generating video...</span>
-                </>
-              ) : (
-                <>
-                  <svg
-                    className="w-5 h-5"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
-                    <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
-                  </svg>
-                  <span>Watch my intro</span>
-                </>
-              )}
-            </button>
+              <motion.svg
+                className="w-5 h-5"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+                animate={{ scale: [1, 1.1, 1] }}
+                transition={{ repeat: Infinity, duration: 2 }}
+              >
+                <path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" />
+              </motion.svg>
+              <span>Watch my intro</span>
+              <span className="ml-1 px-2 py-0.5 text-xs bg-white/20 rounded-full animate-pulse">
+                Live
+              </span>
+            </motion.button>
             {videoError && (
-              <p className="text-xs text-red-500 mt-2">{videoError}</p>
+              <motion.p
+                className="text-xs text-red-500 mt-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                {videoError}
+              </motion.p>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 };

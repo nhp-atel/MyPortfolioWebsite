@@ -4,8 +4,14 @@
  */
 
 const HEYGEN_API_BASE_URL = 'https://api.heygen.com';
-const DEFAULT_AVATAR_ID = 'Abigail_standing_office_front';
-const DEFAULT_VOICE_ID = '16a09e4706f74997ba4ed05ea11470f6';
+
+// Avatar and voice can be customized via environment variables
+// To find your avatar ID, run: npx tsx scripts/list-heygen-avatars.ts
+// To find voice IDs, run: npx tsx scripts/list-heygen-voices.ts
+const DEFAULT_AVATAR_ID = process.env.HEYGEN_AVATAR_ID || 'Abigail_standing_office_front';
+const DEFAULT_VOICE_ID = process.env.HEYGEN_VOICE_ID || '16a09e4706f74997ba4ed05ea11470f6';
+// Set to true if using a talking photo instead of a standard avatar
+const USE_TALKING_PHOTO = process.env.HEYGEN_USE_TALKING_PHOTO === 'true';
 
 export interface HeyGenVideoInput {
   character: {
@@ -98,15 +104,23 @@ export async function generateVideo(
 ): Promise<string> {
   const client = getHeyGenClient();
 
+  const avatarId = options?.avatarId || DEFAULT_AVATAR_ID;
+  const useTalkingPhoto = USE_TALKING_PHOTO;
+
   const request: HeyGenGenerateVideoRequest = {
     video_inputs: [
       {
-        character: {
-          type: 'avatar',
-          avatar_id: options?.avatarId || DEFAULT_AVATAR_ID,
-          scale: 1,
-          offset: { x: 0, y: 0 },
-        },
+        character: useTalkingPhoto
+          ? {
+              type: 'talking_photo',
+              talking_photo_id: avatarId,
+            }
+          : {
+              type: 'avatar',
+              avatar_id: avatarId,
+              scale: 1,
+              offset: { x: 0, y: 0 },
+            },
         voice: {
           type: 'text',
           voice_id: options?.voiceId || DEFAULT_VOICE_ID,
